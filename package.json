@@ -1,0 +1,12 @@
+{
+  "name": "sauce-demo-mobile-wdio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Automatización móvil de My Demo App (Sauce Labs) en Android e iOS con Appium 3, WebdriverIO, TypeScript y Cucumber",
+  "type": "module",
+  "devDependencies": {
+    "appium": "^3.9.0",
+    "appium-uiautomator2-driver": "^8.7.3",
+    "appium-xcuitest-driver": "^12.22.8"
+  }
+}
