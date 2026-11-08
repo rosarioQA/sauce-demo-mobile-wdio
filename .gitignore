@@ -1,0 +1,12 @@
+# Dependencias: se reinstalan con `npm ci` a partir de package-lock.json
+node_modules/
+
+# Variables locales y secretos: solo se versiona .env.example
+.env
+
+# Sistema operativo y editores
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
