@@ -30,6 +30,5 @@
     "typescript-eslint": "^8.72.1"
   },
   "scripts": {
-    "wdio": "wdio run ./wdio.conf.ts"
   }
 }
