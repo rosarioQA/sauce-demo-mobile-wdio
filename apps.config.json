@@ -1,0 +1,18 @@
+{
+  "android": {
+    "repo": "saucelabs/my-demo-app-android",
+    "tag": "2.3.0",
+    "asset": "mda-2.3.0-*.apk",
+    "file": "my-demo-app-android-2.3.0.apk",
+    "appId": "com.saucelabs.mydemoapp.android",
+    "sha256": ""
+  },
+  "ios": {
+    "repo": "saucelabs/my-demo-app-ios",
+    "tag": "2.3.0",
+    "asset": "SauceLabs-Demo-App.Simulator.zip",
+    "file": "my-demo-app-ios-2.3.0-simulator.zip",
+    "appId": "com.saucelabs.mydemo.app.ios",
+    "sha256": ""
+  }
+}
