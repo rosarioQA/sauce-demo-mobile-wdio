@@ -7,6 +7,111 @@ Es un proyecto de aprendizaje construido desde cero. El proyecto Java
 [appium-mobile-framework](https://github.com/rosarioQA/appium-mobile-framework) se usa como referencia de
 lecciones aprendidas.
 
+## Inicio rápido
+
+```bash
+git clone https://github.com/rosarioQA/sauce-demo-mobile-wdio.git
+cd sauce-demo-mobile-wdio
+nvm use                 # Node.js de .nvmrc
+npm ci                  # dependencias exactas de package-lock.json (incluye Appium y sus drivers)
+cp .env.example .env    # opcional: ajustes locales
+npm run test:android    # descarga la app si falta, arranca el emulador y ejecuta las features
+npm run test:ios        # lo mismo en el simulador de iOS
+```
+
+### Requisitos de la máquina
+
+| Herramienta                                                                         | Para qué                          | Comprobación                          |
+| ----------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------- |
+| Node.js 26 (versión de `.nvmrc`) con nvm                                            | Ejecutar WDIO y Appium            | `node -v`                             |
+| JDK 17 o superior y `JAVA_HOME`                                                     | Lo exige el driver UiAutomator2   | `java -version`                       |
+| Android SDK con Command-line Tools, `ANDROID_HOME` y los AVD de `config/devices.ts` | Emulador de Android               | `emulator -list-avds`                 |
+| Xcode con los runtimes de iOS de `config/devices.ts` (solo macOS)                   | Simulador de iOS y WebDriverAgent | `xcrun simctl list devices available` |
+
+Appium **no** se instala de forma global: es una dependencia del proyecto, igual que sus drivers
+(`appium-uiautomator2-driver`, `appium-xcuitest-driver`), así que `npm ci` instala las versiones exactas.
+Diagnóstico del entorno: `npx appium driver doctor uiautomator2` y `npx appium driver doctor xcuitest`.
+
+## Scripts
+
+| Script                                  | Qué hace                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `npm run test:android`                  | Ejecuta todas las features en Android (excluye `@ios-only`)                                            |
+| `npm run test:ios`                      | Ejecuta todas las features en iOS (excluye `@android-only`)                                            |
+| `npm run test:android:local`            | Solo los escenarios marcados con `@local`, en Android                                                  |
+| `npm run test:ios:local`                | Solo los escenarios marcados con `@local`, en iOS                                                      |
+| `npm run apps:download`                 | Descarga a `apps/` las versiones fijadas en `apps.config.json` (`-- --platform android`, `-- --force`) |
+| `npm run report`                        | Genera y abre el informe Allure a partir de `allure-results/`                                          |
+| `npm run clean`                         | Borra `allure-results/`, `allure-report/` y `logs/`                                                    |
+| `npm run typecheck` · `lint` · `format` | TypeScript estricto, ESLint y Prettier                                                                 |
+
+Cada `test:<plataforma>` tiene un `pretest:<plataforma>` que descarga la app solo si falta.
+
+## Arquitectura
+
+```text
+sauce-demo-mobile-wdio/
+├── apps/                     # builds descargados (fuera de git)
+├── apps.config.json          # versión fijada de cada app
+├── config/
+│   ├── apps.ts               # lectura tipada de apps.config.json y rutas en apps/
+│   ├── devices.ts            # único sitio con versiones de Android/iOS
+│   ├── env.ts                # variables de entorno validadas (.env)
+│   ├── wdio.shared.conf.ts   # framework, reporters, timeouts, servicio de Appium
+│   ├── wdio.android.conf.ts  # capabilities de Android
+│   └── wdio.ios.conf.ts      # capabilities de iOS
+├── docs/
+│   └── exploracion-apps.md   # pantallas y selectores anotados con Appium Inspector
+├── features/
+│   └── session.feature       # comprueba que la sesión de Appium arranca
+├── scripts/
+│   └── download-apps.ts      # descarga de apps con versión fijada
+├── src/
+│   ├── steps/                # step definitions en TypeScript
+│   └── utils/                # helpers compartidos (p. ej. appId de la plataforma actual)
+├── .env.example  .nvmrc  .npmrc
+├── eslint.config.js  .prettierrc.json  .prettierignore
+├── package.json  package-lock.json
+└── tsconfig.json
+```
+
+### Capas y responsabilidades
+
+```text
+features (.feature)   →  qué se prueba, en lenguaje de negocio, igual en ambas plataformas
+steps (TypeScript)    →  traduce cada frase a llamadas a screens; sin selectores ni if de plataforma
+screens               →  selectores y acciones de una pantalla; aquí se resuelve Android vs iOS
+WebdriverIO + Appium  →  sesión, esperas y comandos (lo da el framework)
+```
+
+**Qué hace WDIO por nosotros** (y en Java había que construir): crea y cierra la sesión de Appium
+(`DriverFactory`/`DriverManager`), arranca y para el servidor de Appium (servicio `appium`, en un puerto libre),
+espera a los elementos antes de usarlos (`waitforTimeout`) y reintenta las aserciones de `expect` hasta el timeout.
+
+### Configuración por capas
+
+`wdio.shared.conf.ts` contiene todo lo común. Cada fichero de plataforma solo añade sus capabilities y su
+exclusión de tags. Para ejecutar en otro entorno se añade un fichero nuevo; features, steps y screens no cambian.
+
+### Dispositivos: política N y N−1
+
+Las versiones viven solo en `config/devices.ts`. `DEVICE_PROFILE=n-1` en `.env` ejecuta contra la anterior.
+
+| Perfil | Android (AVD)                 | iOS (simulador)          |
+| ------ | ----------------------------- | ------------------------ |
+| `n`    | Android 16 · `Pixel_9_API_36` | iPhone 17 Pro · iOS 26.5 |
+| `n-1`  | Android 15 · `Pixel_9_API_35` | iPhone 16 · iOS 18.0     |
+
+En iOS, `platformVersion` debe coincidir exactamente con un runtime instalado (`xcrun simctl list runtimes`).
+
+### Apps con versión fijada
+
+`apps.config.json` fija el tag de la Release de GitHub de cada app (My Demo App 2.3.0 en ambas plataformas).
+Los binarios no se suben a git: git guarda para siempre cada versión subida y el repositorio crecería con cada
+actualización. El nombre local incluye la versión (`my-demo-app-android-2.3.0.apk`), así que al cambiar de versión
+el fichero falta y se descarga solo. El campo `sha256` es opcional: el script muestra el checksum de cada descarga
+para fijarlo.
+
 ## Selectores
 
 Orden de preferencia:
@@ -33,7 +138,31 @@ Reglas:
 | `@android-only` | Escenario que solo existe en Android                  | La config de iOS lo excluye siempre (`not @android-only`) |
 | `@ios-only`     | Escenario que solo existe en iOS                      | La config de Android lo excluye siempre (`not @ios-only`) |
 
-`TAGS="@local or @wip" npm run test:android`; la exclusión de plataforma se añade siempre.
+`@local` se quita antes de abrir la pull request. Para otras expresiones puntuales se usa la variable `TAGS`,
+por ejemplo `TAGS="@local or @wip" npm run test:android`; la exclusión de plataforma se añade siempre.
+
+## Variables de entorno
+
+Se definen en `.env` (fuera de git) a partir de `.env.example` (en git) y se leen y validan solo en
+`config/env.ts`. Ninguna es obligatoria.
+
+| Variable                            | Para qué                                          |
+| ----------------------------------- | ------------------------------------------------- |
+| `DEVICE_PROFILE`                    | `n` (por defecto) o `n-1`                         |
+| `ANDROID_AVD`                       | AVD distinto del de `config/devices.ts`           |
+| `IOS_UDID`                          | Simulador concreto de iOS                         |
+| `ANDROID_APP_PATH` · `IOS_APP_PATH` | Build local en lugar del descargado en `apps/`    |
+| `TAGS`                              | Expresión de tags extra                           |
+| `LOG_LEVEL`                         | Nivel de log de WebdriverIO (`info` por defecto)  |
+| `GITHUB_TOKEN`                      | Opcional, para la API de GitHub al descargar apps |
+
+## Calidad de código
+
+- TypeScript en modo `strict` (más `noUncheckedIndexedAccess`): acceder a `lista[0]` obliga a contemplar que no exista.
+- ESLint con reglas con información de tipos: `@typescript-eslint/no-floating-promises` marca cualquier comando
+  de WDIO sin `await`, el error más común al venir de Java.
+- Prettier para el formato; ESLint no opina de estilo.
+- `.npmrc` fija el registro público de npm para que `package-lock.json` sea reproducible en cualquier máquina.
 
 ## Estado
 
