@@ -1,0 +1,6 @@
+node_modules/
+apps/
+allure-results/
+allure-report/
+logs/
+package-lock.json
