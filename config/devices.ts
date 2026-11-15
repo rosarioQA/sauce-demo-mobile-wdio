@@ -32,7 +32,7 @@ export const localDevices: {
     'n-1': { deviceName: 'Pixel 9', platformVersion: '15', avd: 'Pixel_9_API_35' },
   },
   ios: {
-    n:     { deviceName: 'iPhone 17 Pro', platformVersion: '26.5' },
-    'n-1': { deviceName: 'iPhone 16',     platformVersion: '18.0' },
+    n: { deviceName: 'iPhone 17 Pro', platformVersion: '26.5' },
+    'n-1': { deviceName: 'iPhone 16', platformVersion: '18.0' },
   },
 };

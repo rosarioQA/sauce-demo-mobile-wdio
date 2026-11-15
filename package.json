@@ -4,6 +4,22 @@
   "private": true,
   "description": "Automatización móvil de My Demo App (Sauce Labs) en Android e iOS con Appium 3, WebdriverIO, TypeScript y Cucumber",
   "type": "module",
+  "scripts": {
+    "apps:download": "tsx scripts/download-apps.ts",
+    "pretest:android": "npm run apps:download -- --platform android",
+    "test:android": "wdio run config/wdio.android.conf.ts",
+    "test:android:local": "TAGS=@local npm run test:android",
+    "pretest:ios": "npm run apps:download -- --platform ios",
+    "test:ios": "wdio run config/wdio.ios.conf.ts",
+    "test:ios:local": "TAGS=@local npm run test:ios",
+    "clean": "rimraf allure-results allure-report logs",
+    "report": "allure generate allure-results --clean --output allure-report && allure open allure-report",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.6",
@@ -28,7 +44,5 @@
     "tsx": "^4.23.15",
     "typescript": "~6.0",
     "typescript-eslint": "^8.72.1"
-  },
-  "scripts": {
   }
 }

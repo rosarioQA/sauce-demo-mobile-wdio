@@ -1,6 +1,14 @@
 # Dependencias: se reinstalan con `npm ci` a partir de package-lock.json
 node_modules/
 
+# Builds de las apps: se descargan con `npm run apps:download` (versión fijada en apps.config.json)
+apps/
+
+# Resultados e informes: se regeneran en cada ejecución
+allure-results/
+allure-report/
+logs/
+
 # Variables locales y secretos: solo se versiona .env.example
 .env
 
