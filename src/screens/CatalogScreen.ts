@@ -19,7 +19,7 @@ class CatalogScreen {
     await this.anchor.waitForDisplayed();
   }
 
-  async firstProductName(): Promise<string> {
+  async getFirstProductName(): Promise<string> {
     await this.waitForProducts();
     const first = firstOrFail(await this.productNames, 'nombre de producto');
     return first.getText();

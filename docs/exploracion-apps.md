@@ -62,16 +62,15 @@ iOS:
 Rellena cada valor vacío con lo que muestre Inspector (pestaña _Search for element_) y anota cuántos elementos
 devuelve: si es más de uno, en la screen va con `$$()` y se elige por posición.
 
-| Pantalla · elemento       | Android | Resultados | iOS  | Resultados |
-| ------------------------- | ------- | ---------- | ---- | ---------- |
-| Catálogo · ancla          | `'Accessibility ID: Displays all products of catalog'`    | `'1'`       | `'Accessibility ID: Catalog-screen'` | `1'`       |
-| Catálogo · producto (tap) | `'Accessibility ID: Product Image'`    | `'2 o más'`       | `'Accessibility ID: ProductItem'` | `'2 o más'`       |
-| Catálogo · nombre         | `'Accessibility ID: Product Title'`    | `'2 o más'`       | `'Accessibility ID: Product Name'` | `'2 o más'`       |
-| Detalle · ancla           | `'Accessibility ID: Tap to add product to cart'`    | `'1'`       | `'Accessibility ID: ProductDetails-screen'` | `'1'`       |
-| Detalle · nombre          | `'-android uiautomator: new UiSelector().resourceId("com.saucelabs.mydemoapp.android:id/productTV").text("Sauce Labs Backpack")'`    | `'1'`       | `'-ios predicate string: type == "XCUIElementTypeStaticText" AND label == "Sauce Labs Backpack - Black"'` | `'1'`       |
+| Pantalla · elemento       | Android                                                                                                                           | Resultados  | iOS                                                                                                       | Resultados  |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------- | ----------- |
+| Catálogo · ancla          | `'Accessibility ID: Displays all products of catalog'`                                                                            | `'1'`       | `'Accessibility ID: Catalog-screen'`                                                                      | `1'`        |
+| Catálogo · producto (tap) | `'Accessibility ID: Product Image'`                                                                                               | `'2 o más'` | `'Accessibility ID: ProductItem'`                                                                         | `'2 o más'` |
+| Catálogo · nombre         | `'Accessibility ID: Product Title'`                                                                                               | `'2 o más'` | `'Accessibility ID: Product Name'`                                                                        | `'2 o más'` |
+| Detalle · ancla           | `'Accessibility ID: Tap to add product to cart'`                                                                                  | `'1'`       | `'Accessibility ID: ProductDetails-screen'`                                                               | `'1'`       |
+| Detalle · nombre          | `'-android uiautomator: new UiSelector().resourceId("com.saucelabs.mydemoapp.android:id/productTV").text("Sauce Labs Backpack")'` | `'1'`       | `'-ios predicate string: type == "XCUIElementTypeStaticText" AND label == "Sauce Labs Backpack - Black"'` | `'1'`       |
 
 Nombre del primer producto del catálogo:
 
 - Android: `'Sauce Labs Backpack'`
 - iOS: `'Sauce Labs Backpack - Black'`
-
