@@ -23,7 +23,7 @@
 ```bash
 cd ~/Documents/appium/sauce-demo-mobile-wdio
 nvm use                          # Node de .nvmrc (v26.x)
-git status                       
+git status
 git pull
 npm ci                           # solo si cambió package-lock.json (o tras actualizar Node)
 ```

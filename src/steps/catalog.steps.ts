@@ -6,7 +6,7 @@ Given('the catalog is displayed', async () => {
   await CatalogScreen.waitForScreen();
 });
 
-When('I open the first product', async function (testData: testData) {
-  testData.selectedProductName = await CatalogScreen.getFirstProductName();
+When('I open the first product', async function (this: testData) {
+  this.selectedProductName = await CatalogScreen.getFirstProductName();
   await CatalogScreen.openFirstProduct();
 });
