@@ -96,6 +96,17 @@ espera a los elementos antes de usarlos (`waitforTimeout`) y reintenta las aserc
 `wdio.shared.conf.ts` contiene todo lo común. Cada fichero de plataforma solo añade sus capabilities y su
 exclusión de tags. Para ejecutar en otro entorno se añade un fichero nuevo; features, steps y screens no cambian.
 
+Los ficheros de plataforma se construyen con `merge(sharedConfig, { … })` de
+[deepmerge](https://github.com/TehShrike/deepmerge). El _spread_ solo copia el primer
+nivel: una clave que la plataforma vuelva a escribir sustituye entera a la del padre. `merge()` fusiona en
+profundidad:
+
+- **Objetos** (`cucumberOpts`): se combinan clave a clave. La plataforma solo escribe `tags`; `require`, `timeout`
+  y el resto vienen del padre.
+- **Arrays** (`reporters`, `services`, `specs`): se concatenan. Un reporter añadido en Android se suma a `spec` y
+  `allure`, sin copiarlos.
+- **Valores simples y funciones** (`waitforTimeout`, hooks): gana el hijo.
+
 ### Dispositivos: política N y N−1
 
 Las versiones viven solo en `config/devices.ts`. `DEVICE_PROFILE=n-1` en `.env` ejecuta contra la anterior.

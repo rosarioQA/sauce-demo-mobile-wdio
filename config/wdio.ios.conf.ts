@@ -2,6 +2,7 @@
  * Ejecución local en un simulador de iOS.
  * Uso: npm run test:ios  (o test:ios:local para los escenarios @local)
  */
+import merge from 'deepmerge';
 import { appPath } from './apps.ts';
 import { localDevices } from './devices.ts';
 import { env } from './env.ts';
@@ -9,11 +10,8 @@ import { buildTagExpression, sharedConfig } from './wdio.shared.conf.ts';
 
 const device = localDevices.ios[env.deviceProfile];
 
-export const config: WebdriverIO.Config = {
-  ...sharedConfig,
-
+export const config = merge<WebdriverIO.Config>(sharedConfig, {
   cucumberOpts: {
-    ...sharedConfig.cucumberOpts,
     tags: buildTagExpression('not @android-only'),
   },
 
@@ -33,4 +31,4 @@ export const config: WebdriverIO.Config = {
       'appium:newCommandTimeout': 240,
     },
   ],
-};
+});
