@@ -61,13 +61,16 @@ sauce-demo-mobile-wdio/
 │   ├── wdio.android.conf.ts  # capabilities de Android
 │   └── wdio.ios.conf.ts      # capabilities de iOS
 ├── docs/
-│   └── exploracion-apps.md   # pantallas y selectores anotados con Appium Inspector
+│   ├── exploracion-apps.md   # pantallas y selectores anotados con Appium Inspector
+│   └── guia-rapida.md        # cómo volver al proyecto y lanzar un test
 ├── features/
-│   └── session.feature       # comprueba que la sesión de Appium arranca
+│   ├── session.feature       # comprueba que la sesión de Appium arranca
+│   └── catalog.feature       # abre el primer producto y comprueba su nombre
 ├── scripts/
 │   └── download-apps.ts      # descarga de apps con versión fijada
 ├── src/
-│   ├── steps/                # step definitions en TypeScript
+│   ├── screens/              # una clase por pantalla
+│   ├── steps/                # step definitions en TypeScript (+ world.ts: datos del escenario)
 │   └── utils/                # helpers compartidos (p. ej. appId de la plataforma actual)
 ├── .env.example  .nvmrc  .npmrc
 ├── eslint.config.js  .prettierrc.json  .prettierignore
@@ -167,7 +170,7 @@ Se definen en `.env` (fuera de git) a partir de `.env.example` (en git) y se lee
 ## Estado
 
 - [x] Fase 1 · Base del proyecto: diseño y configuración
-- [ ] Fase 2 · Primer test en Android e iOS
+- [x] Fase 2 · Primer test en Android e iOS
 - [ ] Fase 3 · Reportes y evidencias
 - [ ] Fase 4 · Cobertura funcional y capa propia
 - [ ] Fase 5 · IA como herramienta de desarrollo con MCP
