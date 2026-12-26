@@ -71,7 +71,12 @@ open -a Simulator                     # opcional, para verlo antes
 | Solo el escenario en el que trabajo (`@local`) | `npm run test:android:local`              | `npm run test:ios:local`              |
 | Otro tag                                       | `TAGS=@mi-tag npm run test:android`       | `TAGS=@mi-tag npm run test:ios`       |
 | Versión anterior (N−1)                         | `DEVICE_PROFILE=n-1 npm run test:android` | `DEVICE_PROFILE=n-1 npm run test:ios` |
-| Empezar con resultados limpios                 | `npm run clean` antes del test            | `npm run clean` antes del test        |
+| Sin vídeo                                      | `RECORD_VIDEO=false npm run test:android` | `RECORD_VIDEO=false npm run test:ios` |
+| Borrar todas las ejecuciones anteriores        | `npm run clean`                           | `npm run clean`                       |
+
+> `npm run clean` borra los resultados de **las dos** plataformas, los informes y `logs/`. No hace falta antes de
+> cada test: `test:android` y `test:ios` ya borran los suyos. No lo lances entre Android e iOS si después quieres
+> usar `report:compare`.
 
 > Los tags están encima de cada escenario en `features/`. Búscalos con: `grep -rn "@" features`. Si
 > `*:local` no ejecuta ningún escenario, es que ninguno tiene `@local`.
@@ -87,8 +92,8 @@ compila WebDriverAgent y tarda 3–5 minutos: no es un fallo.
 npm run report
 ```
 
-Se abre en el navegador. Si ves escenarios que no ejecutaste, son resultados viejos: lanza `npm run clean`
-antes del test.
+Abre el informe de la última ejecución, que se genera solo al terminar los tests. Para ver Android e iOS juntos:
+`npm run report:compare`.
 
 ---
 
@@ -106,7 +111,7 @@ antes del test.
 nvm use && git pull                                   # 1) poner al día (npm ci si cambió el lock)
 npx --no appium driver list --installed               # 2) drivers en su sitio
 emulator -avd Pixel_9_API_36                          # 3) Android, opcional y en otra terminal
-npm run clean && npm run test:android:local           # 4) o test:ios:local
+npm run test:android:local                            # 4) o test:ios:local
 npm run report                                        # 5) ver reporte
 ```
 
