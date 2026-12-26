@@ -6,11 +6,15 @@ import merge from 'deepmerge';
 import { appPath } from './apps.ts';
 import { localDevices } from './devices.ts';
 import { env } from './env.ts';
+import { allureReporter, generateCurrentReport } from './report.ts';
 import { buildTagExpression, sharedConfig } from './wdio.shared.conf.ts';
 
 const device = localDevices.android[env.deviceProfile];
 
 export const config = merge<WebdriverIO.Config>(sharedConfig, {
+  reporters: [allureReporter('android')],
+  onComplete: () => generateCurrentReport('android'),
+
   cucumberOpts: {
     tags: buildTagExpression('not @ios-only'),
   },

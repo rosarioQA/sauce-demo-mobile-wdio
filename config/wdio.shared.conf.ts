@@ -5,6 +5,7 @@
  */
 import path from 'node:path';
 import { ROOT_DIR } from './apps.ts';
+import { attachFailureEvidence, describeDevice, startVideo, stopVideo } from '../src/utils/evidence.ts';
 import { env } from './env.ts';
 
 /**
@@ -24,7 +25,6 @@ export const sharedConfig: Omit<WebdriverIO.Config, 'capabilities'> = {
   specs: [path.join(ROOT_DIR, 'features/**/*.feature')],
   exclude: [],
 
-  // Un solo emulador / simulador local: una sesión cada vez.
   maxInstances: 1,
 
   // ===== Logs =====
@@ -56,9 +56,7 @@ export const sharedConfig: Omit<WebdriverIO.Config, 'capabilities'> = {
   framework: 'cucumber',
   cucumberOpts: {
     require: [path.join(ROOT_DIR, 'src/steps/**/*.ts')],
-    // Cada plataforma sobrescribe `tags` con buildTagExpression().
     tags: '',
-    // Un step sin implementar o pendiente hace fallar la ejecución (valor por defecto en WDIO v10).
     strict: true,
     snippets: true,
     source: true,
@@ -67,20 +65,21 @@ export const sharedConfig: Omit<WebdriverIO.Config, 'capabilities'> = {
     timeout: 60_000,
   },
 
+  // ===== Reintentos =====
+  specFileRetries: env.ci ? 1 : 0,
+
   // ===== Reporters =====
-  reporters: [
-    'spec',
-    [
-      'allure',
-      {
-        outputDir: path.join(ROOT_DIR, 'allure-results'),
-        // Cada step de Gherkin es un paso del informe, sin cada comando de WebDriver dentro.
-        useCucumberStepReporter: true,
-        disableWebdriverStepsReporting: true,
-      },
-    ],
-  ],
+  reporters: ['spec'],
 
   // ===== Hooks =====
-  // Las capturas en fallo y los datos del dispositivo en el informe llegan en la fase 3.
+  beforeScenario: async () => {
+    await describeDevice();
+    if (env.recordVideo) await startVideo();
+  },
+  afterStep: async (_step, _scenario, result) => {
+    if (!result.passed) await attachFailureEvidence();
+  },
+  afterScenario: async (_world, result) => {
+    if (env.recordVideo) await stopVideo({ attach: !result.passed });
+  },
 };

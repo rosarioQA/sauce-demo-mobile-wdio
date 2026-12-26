@@ -41,11 +41,13 @@ Diagnóstico del entorno: `npx appium driver doctor uiautomator2` y `npx appium 
 | `npm run test:android:local`            | Solo los escenarios marcados con `@local`, en Android                                                  |
 | `npm run test:ios:local`                | Solo los escenarios marcados con `@local`, en iOS                                                      |
 | `npm run apps:download`                 | Descarga a `apps/` las versiones fijadas en `apps.config.json` (`-- --platform android`, `-- --force`) |
-| `npm run report`                        | Genera y abre el informe Allure a partir de `allure-results/`                                          |
+| `npm run report`                        | Abre el informe Allure de la última ejecución                                                          |
+| `npm run report:compare`                | Genera y abre un informe con los últimos resultados de Android y de iOS                                |
 | `npm run clean`                         | Borra `allure-results/`, `allure-report/` y `logs/`                                                    |
 | `npm run typecheck` · `lint` · `format` | TypeScript estricto, ESLint y Prettier                                                                 |
 
-Cada `test:<plataforma>` tiene un `pretest:<plataforma>` que descarga la app solo si falta.
+Cada `test:<plataforma>` tiene un `pretest:<plataforma>` que borra los resultados anteriores de esa plataforma y
+descarga la app solo si falta.
 
 ## Arquitectura
 
@@ -54,10 +56,12 @@ sauce-demo-mobile-wdio/
 ├── apps/                     # builds descargados (fuera de git)
 ├── apps.config.json          # versión fijada de cada app
 ├── config/
+│   ├── allurerc.ts           # configuración de Allure 3: entornos, categorías, idioma
 │   ├── apps.ts               # lectura tipada de apps.config.json y rutas en apps/
 │   ├── devices.ts            # único sitio con versiones de Android/iOS
 │   ├── env.ts                # variables de entorno validadas (.env)
-│   ├── wdio.shared.conf.ts   # framework, reporters, timeouts, servicio de Appium
+│   ├── report.ts             # carpetas de resultados e informe de la última ejecución
+│   ├── wdio.shared.conf.ts   # framework, timeouts, reintentos, hooks, servicio de Appium
 │   ├── wdio.android.conf.ts  # capabilities de Android
 │   └── wdio.ios.conf.ts      # capabilities de iOS
 ├── docs/
@@ -70,8 +74,8 @@ sauce-demo-mobile-wdio/
 │   └── download-apps.ts      # descarga de apps con versión fijada
 ├── src/
 │   ├── screens/              # una clase por pantalla
-│   ├── steps/                # step definitions en TypeScript (+ world.ts: datos del escenario)
-│   └── utils/                # helpers compartidos (p. ej. appId de la plataforma actual)
+│   ├── steps/                # step definitions en TypeScript (+ testData.ts: datos del escenario)
+│   └── utils/                # helpers compartidos (app.ts: plataforma y appId; evidence.ts: evidencias)
 ├── .env.example  .nvmrc  .npmrc
 ├── eslint.config.js  .prettierrc.json  .prettierignore
 ├── package.json  package-lock.json
@@ -103,8 +107,8 @@ profundidad:
 
 - **Objetos** (`cucumberOpts`): se combinan clave a clave. La plataforma solo escribe `tags`; `require`, `timeout`
   y el resto vienen del padre.
-- **Arrays** (`reporters`, `services`, `specs`): se concatenan. Un reporter añadido en Android se suma a `spec` y
-  `allure`, sin copiarlos.
+- **Arrays** (`reporters`, `services`, `specs`): se concatenan. Cada plataforma añade su `allure` y se suma al `spec`
+  del padre.
 - **Valores simples y funciones** (`waitforTimeout`, hooks): gana el hijo.
 
 ### Dispositivos: política N y N−1
@@ -155,20 +159,48 @@ Reglas:
 `@local` se quita antes de abrir la pull request. Para otras expresiones puntuales se usa la variable `TAGS`,
 por ejemplo `TAGS="@local or @wip" npm run test:android`; la exclusión de plataforma se añade siempre.
 
+## Informe y evidencias
+
+Al terminar cada ejecución, también con tests en rojo, se genera el informe en `allure-report/current/`. Contiene
+solo esa ejecución. `npm run report` lo abre; `npm run report:compare` junta los últimos resultados de Android y de
+iOS, separados por entorno.
+
+| Evidencia                                 | Cuándo                                           |
+| ----------------------------------------- | ------------------------------------------------ |
+| Plataforma, dispositivo y versión         | En todos los escenarios                          |
+| Captura de pantalla                       | En el paso que falla                             |
+| Jerarquía de la pantalla                  | En el paso que falla                             |
+| Log del dispositivo (`logcat` o `syslog`) | En el paso que falla (últimas 300 líneas)        |
+| Vídeo del escenario                       | Solo si falla y en local; con `CI=true` no graba |
+
+El vídeo de iOS necesita `ffmpeg` (`brew install ffmpeg`). Sin él, el test se ejecuta igual y la consola avisa.
+Si la sesión de Appium no llega a crearse, el escenario no aparece en el informe: el error está en la terminal y en
+`logs/`.
+
+### Política de reintentos
+
+- **Local: 0 reintentos.** Un fallo intermitente tiene que verse.
+- **CI: 1 reintento** (`specFileRetries`) del fichero `.feature` completo, con una sesión de Appium nueva.
+- Un reintento **no sustituye a corregir la causa**. Un escenario que pasa al segundo intento queda en el informe en
+  «Cambió al reintentar» y se trata como un defecto: se abre una issue con su captura y se corrige.
+- No se sube el número de reintentos ni se añaden pausas fijas para que un test pase.
+
 ## Variables de entorno
 
 Se definen en `.env` (fuera de git) a partir de `.env.example` (en git) y se leen y validan solo en
 `config/env.ts`. Ninguna es obligatoria.
 
-| Variable                            | Para qué                                          |
-| ----------------------------------- | ------------------------------------------------- |
-| `DEVICE_PROFILE`                    | `n` (por defecto) o `n-1`                         |
-| `ANDROID_AVD`                       | AVD distinto del de `config/devices.ts`           |
-| `IOS_UDID`                          | Simulador concreto de iOS                         |
-| `ANDROID_APP_PATH` · `IOS_APP_PATH` | Build local en lugar del descargado en `apps/`    |
-| `TAGS`                              | Expresión de tags extra                           |
-| `LOG_LEVEL`                         | Nivel de log de WebdriverIO (`info` por defecto)  |
-| `GITHUB_TOKEN`                      | Opcional, para la API de GitHub al descargar apps |
+| Variable                            | Para qué                                                |
+| ----------------------------------- | ------------------------------------------------------- |
+| `DEVICE_PROFILE`                    | `n` (por defecto) o `n-1`                               |
+| `ANDROID_AVD`                       | AVD distinto del de `config/devices.ts`                 |
+| `IOS_UDID`                          | Simulador concreto de iOS                               |
+| `ANDROID_APP_PATH` · `IOS_APP_PATH` | Build local en lugar del descargado en `apps/`          |
+| `TAGS`                              | Expresión de tags extra                                 |
+| `RECORD_VIDEO`                      | `true` o `false`; por defecto graba en local y no en CI |
+| `CI`                                | `true` en CI: sin vídeo y con un reintento              |
+| `LOG_LEVEL`                         | Nivel de log de WebdriverIO (`info` por defecto)        |
+| `GITHUB_TOKEN`                      | Opcional, para la API de GitHub al descargar apps       |
 
 ## Calidad de código
 
@@ -182,7 +214,7 @@ Se definen en `.env` (fuera de git) a partir de `.env.example` (en git) y se lee
 
 - [x] Fase 1 · Base del proyecto: diseño y configuración
 - [x] Fase 2 · Primer test en Android e iOS
-- [ ] Fase 3 · Reportes y evidencias
+- [x] Fase 3 · Reportes y evidencias
 - [ ] Fase 4 · Cobertura funcional y capa propia
 - [ ] Fase 5 · IA como herramienta de desarrollo con MCP
 - [ ] Fase 6 · Ejecución en Sauce Labs

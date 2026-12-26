@@ -25,7 +25,15 @@ function oneOf<T extends string>(name: string, allowed: readonly T[], fallback: 
   return value as T;
 }
 
+function flag(name: string, fallback: boolean): boolean {
+  return oneOf(name, ['true', 'false'], fallback ? 'true' : 'false') === 'true';
+}
+
+const ci = flag('CI', false);
+
 export const env = {
+  ci,
+  recordVideo: flag('RECORD_VIDEO', !ci),
   deviceProfile: oneOf<DeviceProfile>('DEVICE_PROFILE', ['n', 'n-1'], 'n'),
   androidAvd: optional('ANDROID_AVD'),
   iosUdid: optional('IOS_UDID'),
